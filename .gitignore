@@ -26,6 +26,7 @@ cdk.out/
 *.tmp
 *.swp
 .cache/
+.worktrees/
 
 # Editors and operating systems
 .DS_Store
