@@ -4,9 +4,9 @@
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
-    "lint": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
-    "typecheck": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
-    "test": "node -e \"console.log('bootstrap placeholder: no sources yet')\""
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
   },
   "dependencies": {
     "@startup-setup-commerce/sandbox-contract": "workspace:*",
@@ -17,6 +17,7 @@
   "devDependencies": {
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.3.0",
+    "@testing-library/user-event": "14.6.1",
     "@types/node": "20.14.0",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
