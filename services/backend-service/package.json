@@ -5,7 +5,7 @@
     "dev": "nest start --watch",
     "build": "nest build",
     "lint": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
-    "typecheck": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",

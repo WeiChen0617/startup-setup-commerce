@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { MockOrder, Product } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import {
   CreatePurchaseIntentInput,
   MockOrderDto,
@@ -104,6 +105,9 @@ export class SandboxService {
 
   async createPurchaseIntent(input: CreatePurchaseIntentInput): Promise<MockOrderDto> {
     const items = this.normalizePurchaseItems(input);
+    const contactName = this.normalizeOptionalStringField(input.contactName, "contactName");
+    const contactEmail = this.normalizeOptionalStringField(input.contactEmail, "contactEmail");
+    const userNote = this.normalizeOptionalStringField(input.userNote, "userNote");
     const productIds = [...new Set(items.map((item) => item.productId))];
     const products = await this.prisma.product.findMany({
       where: {
@@ -146,13 +150,13 @@ export class SandboxService {
 
     const order = await this.prisma.mockOrder.create({
       data: {
-        orderNumber: `MO-${Date.now()}`,
+        orderNumber: this.createOrderNumber(),
         status: SUBMITTED_ORDER_STATUS,
         itemsSnapshot: JSON.stringify(itemSnapshots),
         totalPricePence,
-        contactName: input.contactName ?? null,
-        contactEmail: input.contactEmail ?? null,
-        userNote: input.userNote ?? null,
+        contactName,
+        contactEmail,
+        userNote,
       },
     });
 
@@ -226,6 +230,23 @@ export class SandboxService {
         quantity: item.quantity,
       };
     });
+  }
+
+  private normalizeOptionalStringField(value: unknown, fieldName: string): string | null {
+    if (value === undefined || value === null) {
+      return null;
+    }
+    if (typeof value !== "string") {
+      throw new BadRequestException(`${fieldName} must be a string when provided.`);
+    }
+
+    const trimmedValue = value.trim();
+
+    return trimmedValue.length > 0 ? trimmedValue : null;
+  }
+
+  private createOrderNumber(): string {
+    return `MO-${Date.now()}-${randomUUID().slice(0, 8)}`;
   }
 
   private toSceneSummaryDto(scene: {

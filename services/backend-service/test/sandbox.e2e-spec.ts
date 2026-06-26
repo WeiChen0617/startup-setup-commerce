@@ -54,11 +54,29 @@ describe("Sandbox API", () => {
       .expect(201);
 
     expect(orderResponse.body.status).toBe("submitted");
+    expect(orderResponse.body.orderNumber).toMatch(/^MO-\d+-[0-9a-f]{8}$/);
     expect(orderResponse.body.items[0]).toMatchObject({
       productId,
       quantity: 1,
     });
     expect(orderResponse.body.totalPricePence).toBeGreaterThan(0);
+  });
+
+  it("rejects malformed optional contact fields", async () => {
+    const sceneResponse = await request(app.getHttpServer())
+      .get("/public/scenes/programmer-remote-desk")
+      .expect(200);
+    const productId = sceneResponse.body.hotspots[0].products[0].id;
+
+    const response = await request(app.getHttpServer())
+      .post("/public/purchase-intents")
+      .send({
+        contactName: { bad: true },
+        items: [{ productId, quantity: 1 }],
+      })
+      .expect(400);
+
+    expect(response.body.message).toContain("contactName must be a string when provided.");
   });
 
   it("updates a mock order status from the admin API", async () => {
