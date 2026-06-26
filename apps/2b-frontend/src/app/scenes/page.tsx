@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SceneCreateForm } from "@/components/SceneCreateForm";
 import { listAdminScenes } from "@/lib/api";
 
 export default async function ScenesPage() {
@@ -11,12 +12,14 @@ export default async function ScenesPage() {
       </p>
 
       <header>
-        <p>Scene inventory</p>
-        <h1>Public sandbox scenes</h1>
-        <p>Review the scene records currently exposed by the sandbox public API.</p>
+        <p>Scene write sandbox</p>
+        <h1>Scenes</h1>
+        <p>Create one test scene, then use IDs from backend data to compose bundles.</p>
       </header>
 
-      <section aria-label="Scenes">
+      <SceneCreateForm />
+
+      <section aria-label="Scenes" style={{ marginTop: "24px" }}>
         {scenes.length === 0 ? (
           <p>No public scenes are available yet.</p>
         ) : (
@@ -30,6 +33,7 @@ export default async function ScenesPage() {
                   padding: "18px",
                 }}
               >
+                <p>ID: {scene.id}</p>
                 <p>Slug: {scene.slug}</p>
                 <h2>{scene.title}</h2>
                 <p>{scene.description}</p>

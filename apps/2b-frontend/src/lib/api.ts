@@ -1,5 +1,10 @@
 import type {
+  CreateBundleInput,
+  CreateHotspotInput,
+  CreateProductInput,
+  CreateSceneInput,
   MockOrderDto,
+  ProductDto,
   SceneSummaryDto,
   UpdateMockOrderStatusInput,
 } from "@startup-setup-commerce/sandbox-contract";
@@ -45,4 +50,32 @@ export function updateMockOrderStatus(
       method: "PATCH",
     },
   );
+}
+
+export function createProduct(input: CreateProductInput): Promise<ProductDto> {
+  return fetchJson<ProductDto>("/admin/products", {
+    body: JSON.stringify(input),
+    method: "POST",
+  });
+}
+
+export function createScene(input: CreateSceneInput): Promise<SceneSummaryDto> {
+  return fetchJson<SceneSummaryDto>("/admin/scenes", {
+    body: JSON.stringify(input),
+    method: "POST",
+  });
+}
+
+export function createHotspot(input: CreateHotspotInput): Promise<unknown> {
+  return fetchJson<unknown>("/admin/hotspots", {
+    body: JSON.stringify(input),
+    method: "POST",
+  });
+}
+
+export function createBundle(input: CreateBundleInput): Promise<unknown> {
+  return fetchJson<unknown>("/admin/bundles", {
+    body: JSON.stringify(input),
+    method: "POST",
+  });
 }
