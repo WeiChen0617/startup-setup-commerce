@@ -221,9 +221,14 @@ describe("Sandbox API", () => {
       status: "active",
     });
     expect(response.body.assets.length).toBeGreaterThanOrEqual(1);
+    expect(response.body.alternatives.length).toBeGreaterThanOrEqual(1);
     expect(response.body.bundles.length).toBeGreaterThanOrEqual(1);
+    expect(response.body).not.toHaveProperty("estimatedCostPence");
     expect(response.body).not.toHaveProperty("procurementUrl");
+    expect(response.body).not.toHaveProperty("supplierRiskTags");
     expect(response.body).not.toHaveProperty("ukReferencePricePence");
+    expect(response.body).not.toHaveProperty("internalConclusion");
+    expect(response.body).not.toHaveProperty("aiProductCopyDraft");
   });
 
   it("lists admin products with curation fields and supplier judgment fields", async () => {
@@ -297,6 +302,7 @@ describe("Sandbox API", () => {
 
     expect(updateResponse.body.sceneTags).toContain("coding focus");
     expect(updateResponse.body.products[0]).toMatchObject({ productId, purchaseOrder: 1 });
+    expect(updateResponse.body.displayCopy).toBe("A low-friction starting setup for remote coding.");
   });
 
   it("creates product alternatives and lightweight assets", async () => {
