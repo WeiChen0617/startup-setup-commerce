@@ -18,7 +18,7 @@ const consoleSections = [
   },
   {
     href: "/orders",
-    title: "Orders",
+    title: "Mock Orders",
     description: "Inspect mock purchase intents and update their internal sandbox status.",
   },
 ];
