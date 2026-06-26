@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "lint": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
+    "lint": "tsc --noEmit -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
