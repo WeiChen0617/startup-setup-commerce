@@ -62,8 +62,21 @@ describe("Sandbox API", () => {
   });
 
   it("updates a mock order status from the admin API", async () => {
-    const ordersResponse = await request(app.getHttpServer()).get("/admin/mock-orders").expect(200);
-    const orderId = ordersResponse.body[0].id;
+    const sceneResponse = await request(app.getHttpServer())
+      .get("/public/scenes/programmer-remote-desk")
+      .expect(200);
+    const productId = sceneResponse.body.hotspots[0].products[0].id;
+
+    const orderResponse = await request(app.getHttpServer())
+      .post("/public/purchase-intents")
+      .send({
+        contactName: "Admin Status Tester",
+        contactEmail: "admin-status@example.com",
+        userNote: "Create an order for the admin status update test",
+        items: [{ productId, quantity: 1 }],
+      })
+      .expect(201);
+    const orderId = orderResponse.body.id;
 
     const updateResponse = await request(app.getHttpServer())
       .patch(`/admin/mock-orders/${orderId}/status`)
