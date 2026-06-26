@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Scene {
+  id          String      @id @default(uuid())
+  slug        String      @unique
+  title       String
+  description String
+  imageUrl    String
+  status      String      @default("draft")
+  sortOrder   Int         @default(0)
+  hotspots    Hotspot[]
+  bundles     Bundle[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Product {
+  id                    String        @id @default(uuid())
+  slug                  String        @unique
+  name                  String
+  displayNameEn         String
+  imageUrl              String
+  shortDescription      String
+  recommendationReason  String
+  displayPricePence     Int?
+  estimatedCostPence    Int?
+  procurementPlatform   String?
+  procurementSourceName String?
+  procurementUrl        String?
+  ukReferencePricePence Int?
+  status                String   @default("draft")
+  notes                 String?
+  hotspotLinks          HotspotProduct[]
+  bundleLinks           BundleProduct[]
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+model Hotspot {
+  id          String           @id @default(uuid())
+  sceneId     String
+  scene       Scene            @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  xPercent    Float
+  yPercent    Float
+  sortOrder   Int              @default(0)
+  enabled     Boolean          @default(true)
+  products    HotspotProduct[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model HotspotProduct {
+  hotspotId String
+  productId String
+  hotspot   Hotspot @relation(fields: [hotspotId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([hotspotId, productId])
+}
+
+model Bundle {
+  id          String          @id @default(uuid())
+  sceneId     String
+  scene       Scene           @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  slug        String          @unique
+  title       String
+  description String
+  sortOrder   Int             @default(0)
+  enabled     Boolean         @default(true)
+  products    BundleProduct[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model BundleProduct {
+  bundleId  String
+  productId String
+  quantity  Int     @default(1)
+  bundle    Bundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([bundleId, productId])
+}
+
+model MockOrder {
+  id              String   @id @default(uuid())
+  orderNumber     String   @unique
+  status          String   @default("submitted")
+  itemsSnapshot   String
+  totalPricePence Int
+  contactName     String?
+  contactEmail    String?
+  userNote        String?
+  internalNote    String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}

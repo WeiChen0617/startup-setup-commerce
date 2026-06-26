@@ -1,0 +1,7 @@
+dev.db
+dev.db-*
+test.db
+test.db-*
+*.db
+*.db-*
+*.db-journal
