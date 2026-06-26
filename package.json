@@ -9,9 +9,9 @@
     "dev:backend": "pnpm --filter @startup-setup-commerce/backend-service dev",
     "dev:2c": "pnpm --filter @startup-setup-commerce/2c-frontend dev",
     "dev:2b": "pnpm --filter @startup-setup-commerce/2b-frontend dev",
-    "test": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
-    "typecheck": "node -e \"console.log('bootstrap placeholder: no sources yet')\"",
-    "lint": "node -e \"console.log('bootstrap placeholder: no sources yet')\""
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint"
   },
   "devDependencies": {
     "typescript": "5.5.4"

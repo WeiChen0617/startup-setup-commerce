@@ -141,7 +141,9 @@ export function SceneSandboxClient({ scene }: SceneSandboxClientProps) {
         <PurchaseIntentForm items={items} onSubmitted={setSubmittedOrderNumber} />
 
         {submittedOrderNumber ? (
-          <p role="status">Purchase intent submitted. Mock order: {submittedOrderNumber}</p>
+          <p role="status">
+            Purchase intent submitted. Mock order: {submittedOrderNumber}. No payment was taken.
+          </p>
         ) : null}
       </section>
     </main>

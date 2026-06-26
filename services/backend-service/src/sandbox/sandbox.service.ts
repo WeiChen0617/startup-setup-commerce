@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { MockOrder, Product } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import {
+import type {
   CreateBundleInput,
   CreateHotspotInput,
   CreateProductInput,
@@ -14,12 +14,9 @@ import {
   CreateSceneInput,
   MockOrderDto,
   MockOrderItemSnapshot,
-  ORDER_STATUSES,
   OrderStatus,
-  PRODUCT_STATUSES,
   ProductDto,
   ProductStatus,
-  SCENE_STATUSES,
   SceneDetailDto,
   SceneStatus,
   SceneSummaryDto,
@@ -27,6 +24,23 @@ import {
 } from "@startup-setup-commerce/sandbox-contract";
 import { PrismaService } from "../prisma/prisma.service";
 
+const SCENE_STATUSES = ["draft", "active", "inactive"] as const satisfies readonly SceneStatus[];
+const PRODUCT_STATUSES = [
+  "draft",
+  "active",
+  "inactive",
+  "missing_price",
+  "unavailable",
+] as const satisfies readonly ProductStatus[];
+const ORDER_STATUSES = [
+  "draft",
+  "submitted",
+  "reviewing",
+  "sourcing",
+  "confirmed",
+  "cancelled",
+  "completed",
+] as const satisfies readonly OrderStatus[];
 const ACTIVE_SCENE_STATUS: SceneStatus = "active";
 const ACTIVE_PRODUCT_STATUS: ProductStatus = "active";
 const SUBMITTED_ORDER_STATUS: OrderStatus = "submitted";

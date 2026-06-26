@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
-import {
+import type {
   CreateBundleInput,
   CreateHotspotInput,
   CreateProductInput,

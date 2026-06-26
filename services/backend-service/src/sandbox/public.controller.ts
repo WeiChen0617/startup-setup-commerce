@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post } from "@nestjs/common";
-import { CreatePurchaseIntentInput } from "@startup-setup-commerce/sandbox-contract";
+import type { CreatePurchaseIntentInput } from "@startup-setup-commerce/sandbox-contract";
 import { SandboxService } from "./sandbox.service";
 
 @Controller("public")
