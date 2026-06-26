@@ -276,7 +276,49 @@ export interface CreateProductInput {
   notes?: string;
 }
 
-export interface UpdateProductInput extends Partial<CreateProductInput> {}
+export interface UpdateProductInput {
+  slug?: string;
+  name?: string;
+  displayNameEn?: string;
+  imageUrl?: string;
+  shortDescription?: string;
+  recommendationReason?: string;
+  displayPricePence?: number | null;
+  estimatedCostPence?: number | null;
+  procurementPlatform?: string | null;
+  procurementSourceName?: string | null;
+  procurementUrl?: string | null;
+  supplierMoq?: string | null;
+  supplierShipFrom?: string | null;
+  supplierConfidence?: SupplierConfidence;
+  supplierCheckedAt?: string | null;
+  supplierRiskTags?: string[];
+  supplierNotes?: string | null;
+  ukReferencePricePence?: number | null;
+  ukReferencePlatform?: string | null;
+  ukReferenceUrl?: string | null;
+  ukReferenceCheckedAt?: string | null;
+  ukReferenceConfidence?: SupplierConfidence;
+  ukReferenceNotes?: string | null;
+  status?: ProductStatus;
+  curationStatus?: CurationStatus;
+  curationReason?: string | null;
+  rejectionReason?: string | null;
+  riskTags?: string[];
+  internalConclusion?: string | null;
+  frontendTitle?: string | null;
+  frontendSubtitle?: string | null;
+  sceneFitDescription?: string | null;
+  problemSolved?: string | null;
+  audienceFit?: string | null;
+  audienceMisfit?: string | null;
+  setupRole?: string | null;
+  detailDescription?: string | null;
+  aiProductCopyDraft?: string | null;
+  aiCurationDraft?: string | null;
+  faqDraft?: string | null;
+  notes?: string | null;
+}
 
 export interface RejectProductInput {
   rejectionReason: string;
@@ -325,7 +367,22 @@ export interface CreateBundleInput {
   enabled?: boolean;
 }
 
-export interface UpdateBundleInput extends Partial<CreateBundleInput> {}
+export interface UpdateBundleInput {
+  sceneId?: string;
+  slug?: string;
+  title?: string;
+  description?: string;
+  tier?: BundleTier | null;
+  sceneTags?: string[];
+  budgetPositioning?: string | null;
+  audienceFit?: string | null;
+  purchaseOrderNote?: string | null;
+  displayCopy?: string | null;
+  aiCopyDraft?: string | null;
+  products?: BundleProductInput[];
+  sortOrder?: number;
+  enabled?: boolean;
+}
 
 export interface CreateProductAlternativeInput {
   sourceProductId: string;
@@ -345,7 +402,14 @@ export interface CreateAssetInput {
   sortOrder?: number;
 }
 
-export interface UpdateAssetInput extends Partial<CreateAssetInput> {}
+export interface UpdateAssetInput {
+  ownerType?: AssetOwnerType;
+  ownerId?: string;
+  url?: string;
+  usage?: AssetUsage;
+  notes?: string | null;
+  sortOrder?: number;
+}
 
 export interface PromptTemplateDto {
   id: string;
