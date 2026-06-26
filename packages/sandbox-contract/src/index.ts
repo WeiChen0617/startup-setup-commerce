@@ -62,8 +62,11 @@ export interface ProductAlternativeDto {
   reason: string;
   useCase: string | null;
   publicLabel: string;
-  internalNote: string | null;
   alternativeProduct: PublicProductDto;
+}
+
+export interface AdminProductAlternativeDto extends ProductAlternativeDto {
+  internalNote: string | null;
 }
 
 export interface PublicProductDto {
@@ -90,6 +93,7 @@ export interface PublicProductDto {
 }
 
 export interface AdminProductDto extends PublicProductDto {
+  alternatives: AdminProductAlternativeDto[];
   estimatedCostPence: number | null;
   procurementPlatform: string | null;
   procurementSourceName: string | null;
@@ -272,7 +276,7 @@ export interface CreateProductInput {
   notes?: string;
 }
 
-export type UpdateProductInput = Partial<CreateProductInput>;
+export interface UpdateProductInput extends Partial<CreateProductInput> {}
 
 export interface RejectProductInput {
   rejectionReason: string;
@@ -321,7 +325,7 @@ export interface CreateBundleInput {
   enabled?: boolean;
 }
 
-export type UpdateBundleInput = Partial<CreateBundleInput>;
+export interface UpdateBundleInput extends Partial<CreateBundleInput> {}
 
 export interface CreateProductAlternativeInput {
   sourceProductId: string;
@@ -341,7 +345,7 @@ export interface CreateAssetInput {
   sortOrder?: number;
 }
 
-export type UpdateAssetInput = Partial<CreateAssetInput>;
+export interface UpdateAssetInput extends Partial<CreateAssetInput> {}
 
 export interface PromptTemplateDto {
   id: string;
