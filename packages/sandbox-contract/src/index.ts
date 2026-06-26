@@ -117,3 +117,50 @@ export interface UpdateMockOrderStatusInput {
   status: OrderStatus;
   internalNote?: string;
 }
+
+export interface CreateProductInput {
+  slug: string;
+  name: string;
+  displayNameEn: string;
+  imageUrl: string;
+  shortDescription: string;
+  recommendationReason: string;
+  displayPricePence?: number;
+  estimatedCostPence?: number;
+  procurementPlatform?: string;
+  procurementSourceName?: string;
+  procurementUrl?: string;
+  ukReferencePricePence?: number;
+  status: ProductStatus;
+  notes?: string;
+}
+
+export interface CreateSceneInput {
+  slug: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  status: SceneStatus;
+  sortOrder?: number;
+}
+
+export interface CreateHotspotInput {
+  sceneId: string;
+  title: string;
+  description: string;
+  xPercent: number;
+  yPercent: number;
+  productIds: string[];
+  sortOrder?: number;
+  enabled?: boolean;
+}
+
+export interface CreateBundleInput {
+  sceneId: string;
+  slug: string;
+  title: string;
+  description: string;
+  products: Array<{ productId: string; quantity: number }>;
+  sortOrder?: number;
+  enabled?: boolean;
+}

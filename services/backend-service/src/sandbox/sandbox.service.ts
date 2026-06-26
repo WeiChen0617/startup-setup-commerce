@@ -7,7 +7,11 @@ import {
 import { MockOrder, Product } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import {
+  CreateBundleInput,
+  CreateHotspotInput,
+  CreateProductInput,
   CreatePurchaseIntentInput,
+  CreateSceneInput,
   MockOrderDto,
   MockOrderItemSnapshot,
   ORDER_STATUSES,
@@ -204,6 +208,88 @@ export class SandboxService {
     return this.toMockOrderDto(order);
   }
 
+  async createProduct(input: CreateProductInput): Promise<ProductDto> {
+    const body = this.requireBody(input);
+    const product = await this.prisma.product.create({
+      data: {
+        slug: this.requiredString(body, "slug"),
+        name: this.requiredString(body, "name"),
+        displayNameEn: this.requiredString(body, "displayNameEn"),
+        imageUrl: this.requiredString(body, "imageUrl"),
+        shortDescription: this.requiredString(body, "shortDescription"),
+        recommendationReason: this.requiredString(body, "recommendationReason"),
+        displayPricePence: this.optionalInteger(body, "displayPricePence"),
+        estimatedCostPence: this.optionalInteger(body, "estimatedCostPence"),
+        procurementPlatform: this.optionalString(body, "procurementPlatform"),
+        procurementSourceName: this.optionalString(body, "procurementSourceName"),
+        procurementUrl: this.optionalString(body, "procurementUrl"),
+        ukReferencePricePence: this.optionalInteger(body, "ukReferencePricePence"),
+        status: this.parseProductStatus(body.status),
+        notes: this.optionalString(body, "notes"),
+      },
+    });
+
+    return this.toProductDto(product);
+  }
+
+  async createScene(input: CreateSceneInput): Promise<SceneSummaryDto> {
+    const body = this.requireBody(input);
+    const scene = await this.prisma.scene.create({
+      data: {
+        slug: this.requiredString(body, "slug"),
+        title: this.requiredString(body, "title"),
+        description: this.requiredString(body, "description"),
+        imageUrl: this.requiredString(body, "imageUrl"),
+        status: this.parseSceneStatus(body.status),
+        sortOrder: this.optionalInteger(body, "sortOrder") ?? 0,
+      },
+    });
+
+    return this.toSceneSummaryDto(scene);
+  }
+
+  async createHotspot(input: CreateHotspotInput) {
+    const body = this.requireBody(input);
+    const productIds = this.requiredStringArray(body, "productIds");
+
+    return this.prisma.hotspot.create({
+      data: {
+        sceneId: this.requiredString(body, "sceneId"),
+        title: this.requiredString(body, "title"),
+        description: this.requiredString(body, "description"),
+        xPercent: this.requiredPercent(body, "xPercent"),
+        yPercent: this.requiredPercent(body, "yPercent"),
+        sortOrder: this.optionalInteger(body, "sortOrder") ?? 0,
+        enabled: this.optionalBoolean(body, "enabled") ?? true,
+        products: {
+          create: productIds.map((productId) => ({ productId })),
+        },
+      },
+    });
+  }
+
+  async createBundle(input: CreateBundleInput) {
+    const body = this.requireBody(input);
+    const products = this.requiredBundleProducts(body.products);
+
+    return this.prisma.bundle.create({
+      data: {
+        sceneId: this.requiredString(body, "sceneId"),
+        slug: this.requiredString(body, "slug"),
+        title: this.requiredString(body, "title"),
+        description: this.requiredString(body, "description"),
+        sortOrder: this.optionalInteger(body, "sortOrder") ?? 0,
+        enabled: this.optionalBoolean(body, "enabled") ?? true,
+        products: {
+          create: products.map((product) => ({
+            productId: product.productId,
+            quantity: product.quantity,
+          })),
+        },
+      },
+    });
+  }
+
   private normalizePurchaseItems(
     input: CreatePurchaseIntentInput,
   ): Array<{ productId: string; quantity: number }> {
@@ -243,6 +329,129 @@ export class SandboxService {
     const trimmedValue = value.trim();
 
     return trimmedValue.length > 0 ? trimmedValue : null;
+  }
+
+  private requireBody(input: unknown): Record<string, unknown> {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new BadRequestException("Request body is required.");
+    }
+
+    return input as Record<string, unknown>;
+  }
+
+  private requiredString(body: Record<string, unknown>, fieldName: string): string {
+    const value = body[fieldName];
+    if (typeof value !== "string" || value.trim().length === 0) {
+      throw new BadRequestException(`${fieldName} must be a non-empty string.`);
+    }
+
+    return value.trim();
+  }
+
+  private optionalString(body: Record<string, unknown>, fieldName: string): string | null {
+    const value = body[fieldName];
+    if (value === undefined || value === null) {
+      return null;
+    }
+    if (typeof value !== "string") {
+      throw new BadRequestException(`${fieldName} must be a string when provided.`);
+    }
+
+    const trimmedValue = value.trim();
+
+    return trimmedValue.length > 0 ? trimmedValue : null;
+  }
+
+  private optionalInteger(body: Record<string, unknown>, fieldName: string): number | null {
+    const value = body[fieldName];
+    if (value === undefined || value === null) {
+      return null;
+    }
+    if (typeof value !== "number" || !Number.isInteger(value)) {
+      throw new BadRequestException(`${fieldName} must be an integer when provided.`);
+    }
+
+    return value;
+  }
+
+  private optionalBoolean(body: Record<string, unknown>, fieldName: string): boolean | null {
+    const value = body[fieldName];
+    if (value === undefined || value === null) {
+      return null;
+    }
+    if (typeof value !== "boolean") {
+      throw new BadRequestException(`${fieldName} must be a boolean when provided.`);
+    }
+
+    return value;
+  }
+
+  private requiredPercent(body: Record<string, unknown>, fieldName: string): number {
+    const value = body[fieldName];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) {
+      throw new BadRequestException(`${fieldName} must be a number between 0 and 100.`);
+    }
+
+    return value;
+  }
+
+  private requiredStringArray(body: Record<string, unknown>, fieldName: string): string[] {
+    const value = body[fieldName];
+    if (!Array.isArray(value) || value.length === 0) {
+      throw new BadRequestException(`${fieldName} must contain at least one item.`);
+    }
+
+    return value.map((item, index) => {
+      if (typeof item !== "string" || item.trim().length === 0) {
+        throw new BadRequestException(`${fieldName} item ${index + 1} must be a non-empty string.`);
+      }
+
+      return item.trim();
+    });
+  }
+
+  private requiredBundleProducts(value: unknown): Array<{ productId: string; quantity: number }> {
+    if (!Array.isArray(value) || value.length === 0) {
+      throw new BadRequestException("products must contain at least one item.");
+    }
+
+    return value.map((item, index) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw new BadRequestException(`products item ${index + 1} is invalid.`);
+      }
+
+      const product = item as Record<string, unknown>;
+      const productId = product.productId;
+      const quantity = product.quantity;
+
+      if (typeof productId !== "string" || productId.trim().length === 0) {
+        throw new BadRequestException(`products item ${index + 1} requires a productId.`);
+      }
+      if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1) {
+        throw new BadRequestException(`products item ${index + 1} quantity must be at least 1.`);
+      }
+
+      return {
+        productId: productId.trim(),
+        quantity,
+      };
+    });
+  }
+
+  private parseSceneStatus(value: unknown): SceneStatus {
+    if (!SCENE_STATUSES.includes(value as SceneStatus)) {
+      throw new BadRequestException(`Unsupported scene status: ${String(value)}`);
+    }
+
+    return value as SceneStatus;
+  }
+
+  private parseProductStatus(value: unknown): ProductStatus {
+    if (!PRODUCT_STATUSES.includes(value as ProductStatus)) {
+      throw new BadRequestException(`Unsupported product status: ${String(value)}`);
+    }
+
+    return value as ProductStatus;
   }
 
   private createOrderNumber(): string {

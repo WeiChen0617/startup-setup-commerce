@@ -110,4 +110,83 @@ describe("Sandbox API", () => {
       internalNote: "Operator is checking procurement manually.",
     });
   });
+
+  it("creates a product from the admin API", async () => {
+    const response = await request(app.getHttpServer())
+      .post("/admin/products")
+      .send({
+        slug: "desk-mat",
+        name: "桌垫",
+        displayNameEn: "Desk Mat",
+        imageUrl: "https://images.unsplash.com/photo-2",
+        shortDescription: "A desk mat for visual calm.",
+        recommendationReason: "Good low-risk add-on.",
+        displayPricePence: 1599,
+        estimatedCostPence: 500,
+        procurementPlatform: "1688",
+        procurementSourceName: "Example supplier",
+        procurementUrl: "https://example.com/procurement/desk-mat",
+        ukReferencePricePence: 2499,
+        status: "active",
+        notes: "Created by admin test.",
+      })
+      .expect(201);
+
+    expect(response.body).toMatchObject({
+      slug: "desk-mat",
+      displayNameEn: "Desk Mat",
+      displayPricePence: 1599,
+    });
+  });
+
+  it("creates a scene, hotspot, and bundle from the admin API", async () => {
+    const productResponse = await request(app.getHttpServer())
+      .get("/public/scenes/programmer-remote-desk")
+      .expect(200);
+    const productId = productResponse.body.hotspots[0].products[0].id;
+
+    const sceneResponse = await request(app.getHttpServer())
+      .post("/admin/scenes")
+      .send({
+        slug: "small-room-work-corner",
+        title: "Small Room Work Corner",
+        description: "A compact corner setup.",
+        imageUrl: "https://images.unsplash.com/photo-3",
+        status: "active",
+        sortOrder: 2,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post("/admin/hotspots")
+      .send({
+        sceneId: sceneResponse.body.id,
+        title: "Desk surface",
+        description: "Main work surface.",
+        xPercent: 50,
+        yPercent: 60,
+        productIds: [productId],
+        sortOrder: 1,
+        enabled: true,
+      })
+      .expect(201);
+
+    const bundleResponse = await request(app.getHttpServer())
+      .post("/admin/bundles")
+      .send({
+        sceneId: sceneResponse.body.id,
+        slug: "corner-starter",
+        title: "Corner Starter",
+        description: "Minimal small-room bundle.",
+        products: [{ productId, quantity: 1 }],
+        sortOrder: 1,
+        enabled: true,
+      })
+      .expect(201);
+
+    expect(bundleResponse.body).toMatchObject({
+      slug: "corner-starter",
+      title: "Corner Starter",
+    });
+  });
 });
