@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
-import { getAdminProduct } from "@/lib/api";
+import {
+  getAdminProduct,
+  listAdminProducts,
+  listPromptTemplates,
+} from "@/lib/api";
 
 interface ProductDetailPageProps {
   params: Promise<{
@@ -10,7 +14,11 @@ interface ProductDetailPageProps {
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { id } = await params;
-  const product = await getAdminProduct(id);
+  const [product, productOptions, promptTemplates] = await Promise.all([
+    getAdminProduct(id),
+    listAdminProducts({ curationStatus: "approved" }),
+    listPromptTemplates(),
+  ]);
 
   return (
     <main style={{ margin: "0 auto", maxWidth: "1040px", padding: "40px 20px" }}>
@@ -26,7 +34,11 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         <p>{product.shortDescription}</p>
       </header>
 
-      <ProductDetailClient product={product} />
+      <ProductDetailClient
+        product={product}
+        productOptions={productOptions}
+        promptTemplates={promptTemplates}
+      />
     </main>
   );
 }

@@ -2,21 +2,34 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AdminProductDto, UpdateProductInput } from "@startup-setup-commerce/sandbox-contract";
+import type {
+  AdminProductDto,
+  PromptTemplateDto,
+  UpdateProductInput,
+} from "@startup-setup-commerce/sandbox-contract";
 import {
   approveProduct,
   publishProduct,
   rejectProduct,
   updateProduct,
 } from "@/lib/api";
+import { AssetUrlEditor } from "./AssetUrlEditor";
+import { ProductAlternativeEditor } from "./ProductAlternativeEditor";
 import { ProductEditor } from "./ProductEditor";
 import { ProductStatusActions } from "./ProductStatusActions";
+import { PromptTemplatePanel } from "./PromptTemplatePanel";
 
 interface ProductDetailClientProps {
   product: AdminProductDto;
+  productOptions: AdminProductDto[];
+  promptTemplates: PromptTemplateDto[];
 }
 
-export function ProductDetailClient({ product: initialProduct }: ProductDetailClientProps) {
+export function ProductDetailClient({
+  product: initialProduct,
+  productOptions,
+  promptTemplates,
+}: ProductDetailClientProps) {
   const router = useRouter();
   const [product, setProduct] = useState(initialProduct);
   const [saving, setSaving] = useState(false);
@@ -79,6 +92,20 @@ export function ProductDetailClient({ product: initialProduct }: ProductDetailCl
           runMutation("Product saved.", () => updateProduct(product.id, input))
         }
       />
+
+      <ProductAlternativeEditor
+        currentProductId={product.id}
+        initialAlternatives={product.alternatives}
+        productOptions={productOptions}
+      />
+
+      <AssetUrlEditor
+        initialAssets={product.assets}
+        ownerId={product.id}
+        ownerType="product"
+      />
+
+      <PromptTemplatePanel initialTemplates={promptTemplates} productId={product.id} />
     </div>
   );
 }

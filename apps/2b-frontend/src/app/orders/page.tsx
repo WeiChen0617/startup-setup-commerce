@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MockOrderList } from "@/components/MockOrderList";
+import { MockOrderFeedbackPanel } from "@/components/MockOrderFeedbackPanel";
 import { listMockOrders } from "@/lib/api";
 
 export default async function OrdersPage() {
@@ -15,12 +15,12 @@ export default async function OrdersPage() {
         <p>Mock order operations</p>
         <h1>Purchase intent queue</h1>
         <p>
-          Inspect submitted sandbox orders and update the lightweight internal status used by the
-          operator workflow.
+          Inspect submitted sandbox orders, capture operator feedback, and update the internal
+          status used by the operator workflow.
         </p>
       </header>
 
-      <MockOrderList initialOrders={orders} />
+      <MockOrderFeedbackPanel initialOrders={orders} />
     </main>
   );
 }
