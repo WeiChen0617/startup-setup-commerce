@@ -1,12 +1,14 @@
 import type {
+  AdminProductDto,
   CreateBundleInput,
   CreateHotspotInput,
   CreateProductInput,
   CreateSceneInput,
   MockOrderDto,
-  ProductDto,
+  RejectProductInput,
   SceneSummaryDto,
   UpdateMockOrderStatusInput,
+  UpdateProductInput,
 } from "@startup-setup-commerce/sandbox-contract";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
@@ -52,11 +54,74 @@ export function updateMockOrderStatus(
   );
 }
 
-export function createProduct(input: CreateProductInput): Promise<ProductDto> {
-  return fetchJson<ProductDto>("/admin/products", {
+export function createProduct(input: CreateProductInput): Promise<AdminProductDto> {
+  return fetchJson<AdminProductDto>("/admin/products", {
     body: JSON.stringify(input),
     method: "POST",
   });
+}
+
+export function listAdminProducts(params: {
+  curationStatus?: string;
+  status?: string;
+} = {}): Promise<AdminProductDto[]> {
+  const searchParams = new URLSearchParams();
+
+  if (params.curationStatus) {
+    searchParams.set("curationStatus", params.curationStatus);
+  }
+  if (params.status) {
+    searchParams.set("status", params.status);
+  }
+
+  const query = searchParams.toString();
+
+  return fetchJson<AdminProductDto[]>(`/admin/products${query ? `?${query}` : ""}`);
+}
+
+export function getAdminProduct(productId: string): Promise<AdminProductDto> {
+  return fetchJson<AdminProductDto>(`/admin/products/${encodeURIComponent(productId)}`);
+}
+
+export function updateProduct(
+  productId: string,
+  input: UpdateProductInput,
+): Promise<AdminProductDto> {
+  return fetchJson<AdminProductDto>(`/admin/products/${encodeURIComponent(productId)}`, {
+    body: JSON.stringify(input),
+    method: "PATCH",
+  });
+}
+
+export function approveProduct(productId: string): Promise<AdminProductDto> {
+  return fetchJson<AdminProductDto>(
+    `/admin/products/${encodeURIComponent(productId)}/approve`,
+    {
+      method: "POST",
+    },
+  );
+}
+
+export function rejectProduct(
+  productId: string,
+  input: RejectProductInput,
+): Promise<AdminProductDto> {
+  return fetchJson<AdminProductDto>(
+    `/admin/products/${encodeURIComponent(productId)}/reject`,
+    {
+      body: JSON.stringify(input),
+      method: "POST",
+    },
+  );
+}
+
+export function publishProduct(productId: string): Promise<AdminProductDto> {
+  return fetchJson<AdminProductDto>(
+    `/admin/products/${encodeURIComponent(productId)}/publish`,
+    {
+      method: "POST",
+    },
+  );
 }
 
 export function createScene(input: CreateSceneInput): Promise<SceneSummaryDto> {

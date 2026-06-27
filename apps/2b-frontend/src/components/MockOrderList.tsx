@@ -71,7 +71,6 @@ export function MockOrderList({ initialOrders }: MockOrderListProps) {
                 <li key={`${order.id}-${item.productId}`}>
                   {item.quantity} × {item.displayNameEn} —{" "}
                   {formatGbp(item.displayPricePence * item.quantity)}
-                  {item.procurementSourceName ? ` from ${item.procurementSourceName}` : ""}
                 </li>
               ))}
             </ul>
