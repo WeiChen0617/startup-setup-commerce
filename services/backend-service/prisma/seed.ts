@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Product } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -667,7 +667,7 @@ async function main() {
     },
   ];
 
-  const products = new Map<string, { id: string; slug: string }>();
+  const products = new Map<string, Product>();
 
   for (const data of productSeeds) {
     const product = await prisma.product.create({ data });
@@ -680,6 +680,27 @@ async function main() {
       throw new Error(`Missing seeded product ${slug}`);
     }
     return product.id;
+  }
+
+  function orderItemSnapshot(slug: string, quantity: number) {
+    const product = products.get(slug);
+    if (!product) {
+      throw new Error(`Missing seeded product ${slug}`);
+    }
+    if (product.displayPricePence === null) {
+      throw new Error(`Seeded mock order product is missing a price: ${slug}`);
+    }
+
+    return {
+      productId: product.id,
+      slug: product.slug,
+      displayNameEn: product.displayNameEn,
+      imageUrl: product.imageUrl,
+      displayPricePence: product.displayPricePence,
+      quantity,
+      recommendationReason: product.recommendationReason,
+      setupRole: product.setupRole,
+    };
   }
 
   await prisma.hotspot.create({
@@ -985,14 +1006,11 @@ async function main() {
     data: {
       orderNumber: "MOCK-2026-0001",
       status: "submitted",
-      itemsSnapshot: JSON.stringify({
-        bundleSlug: starterBundle.slug,
-        items: [
-          { slug: "compact-mechanical-keyboard", quantity: 1, displayPricePence: 4999 },
-          { slug: "silent-wireless-mouse", quantity: 1, displayPricePence: 2499 },
-          { slug: "aluminium-laptop-stand", quantity: 1, displayPricePence: 2499 },
-        ],
-      }),
+      itemsSnapshot: JSON.stringify([
+        orderItemSnapshot("compact-mechanical-keyboard", 1),
+        orderItemSnapshot("silent-wireless-mouse", 1),
+        orderItemSnapshot("aluminium-laptop-stand", 1),
+      ]),
       totalPricePence: 9997,
       contactName: "Seed Operator",
       contactEmail: "operator@example.com",

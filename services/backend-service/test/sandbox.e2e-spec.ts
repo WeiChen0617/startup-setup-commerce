@@ -37,6 +37,23 @@ describe("Sandbox API", () => {
     expect(response.body.bundles[0].products.length).toBeGreaterThanOrEqual(3);
   });
 
+  it("lists the seeded mock order from the admin API", async () => {
+    const response = await request(app.getHttpServer()).get("/admin/mock-orders").expect(200);
+    const seededOrder = response.body.find(
+      (order: { orderNumber: string }) => order.orderNumber === "MOCK-2026-0001",
+    );
+
+    expect(seededOrder).toMatchObject({
+      budgetRange: "£75-£125",
+      operatorConclusion: "Starter bundle is appropriate if stock is confirmed.",
+    });
+    expect(seededOrder.items[0]).toMatchObject({
+      slug: "compact-mechanical-keyboard",
+      quantity: 1,
+      setupRole: "Hero input device",
+    });
+  });
+
   it("saves purchase intent as a mock order snapshot", async () => {
     const sceneResponse = await request(app.getHttpServer())
       .get("/public/scenes/programmer-remote-desk")
