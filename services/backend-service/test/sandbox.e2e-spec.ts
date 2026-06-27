@@ -109,6 +109,17 @@ describe("Sandbox API", () => {
       status: "reviewing",
       internalNote: "Operator is checking procurement manually.",
     });
+
+    const statusOnlyResponse = await request(app.getHttpServer())
+      .patch(`/admin/mock-orders/${orderId}/status`)
+      .send({ status: "sourcing" })
+      .expect(200);
+
+    expect(statusOnlyResponse.body).toMatchObject({
+      id: orderId,
+      status: "sourcing",
+      internalNote: "Operator is checking procurement manually.",
+    });
   });
 
   it("creates a product from the admin API", async () => {
@@ -231,6 +242,45 @@ describe("Sandbox API", () => {
     expect(response.body).not.toHaveProperty("aiProductCopyDraft");
   });
 
+  it("excludes bundle memberships from non-active scenes on public product details", async () => {
+    const productsResponse = await request(app.getHttpServer()).get("/admin/products").expect(200);
+    const keyboard = productsResponse.body.find(
+      (product: { slug: string }) => product.slug === "compact-mechanical-keyboard",
+    );
+
+    const draftSceneResponse = await request(app.getHttpServer())
+      .post("/admin/scenes")
+      .send({
+        slug: "draft-product-detail-scene",
+        title: "Draft Product Detail Scene",
+        description: "A draft scene that should not appear in public product bundle membership.",
+        imageUrl: "https://example.com/draft-scene.jpg",
+        status: "draft",
+        sortOrder: 99,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post("/admin/bundles")
+      .send({
+        sceneId: draftSceneResponse.body.id,
+        slug: "draft-keyboard-membership",
+        title: "Draft Keyboard Membership",
+        description: "Enabled but attached to a draft scene.",
+        products: [{ productId: keyboard.id, quantity: 1 }],
+        enabled: true,
+      })
+      .expect(201);
+
+    const publicResponse = await request(app.getHttpServer())
+      .get("/public/products/compact-mechanical-keyboard")
+      .expect(200);
+
+    const bundleSlugs = publicResponse.body.bundles.map((bundle: { slug: string }) => bundle.slug);
+
+    expect(bundleSlugs).not.toContain("draft-keyboard-membership");
+  });
+
   it("lists admin products with curation fields and supplier judgment fields", async () => {
     const response = await request(app.getHttpServer()).get("/admin/products").expect(200);
 
@@ -351,6 +401,12 @@ describe("Sandbox API", () => {
     const productTemplate = templatesResponse.body.find(
       (template: { templateType: string }) => template.templateType === "product_copy",
     );
+    const curationTemplate = templatesResponse.body.find(
+      (template: { templateType: string }) => template.templateType === "curation_judgment",
+    );
+    const bundleTemplate = templatesResponse.body.find(
+      (template: { templateType: string }) => template.templateType === "bundle_copy",
+    );
 
     const productsResponse = await request(app.getHttpServer()).get("/admin/products").expect(200);
     const productId = productsResponse.body[0].id;
@@ -361,6 +417,25 @@ describe("Sandbox API", () => {
       .expect(200);
 
     expect(promptResponse.body.prompt).toContain(productsResponse.body[0].displayNameEn);
+
+    const curationPromptResponse = await request(app.getHttpServer())
+      .post(`/admin/prompt-templates/${curationTemplate.id}/render`)
+      .send({ productId })
+      .expect(200);
+
+    expect(curationPromptResponse.body.prompt).not.toMatch(/{{.*}}/);
+
+    const bundlesResponse = await request(app.getHttpServer()).get("/admin/bundles").expect(200);
+    const starterBundle = bundlesResponse.body.find(
+      (bundle: { tier: string }) => bundle.tier === "starter",
+    );
+
+    const bundlePromptResponse = await request(app.getHttpServer())
+      .post(`/admin/prompt-templates/${bundleTemplate.id}/render`)
+      .send({ bundleId: starterBundle.id })
+      .expect(200);
+
+    expect(bundlePromptResponse.body.prompt).not.toMatch(/{{.*}}/);
 
     const orderResponse = await request(app.getHttpServer())
       .post("/public/purchase-intents")
@@ -389,5 +464,29 @@ describe("Sandbox API", () => {
     expect(feedbackResponse.body.operatorConclusion).toBe(
       "Prioritize quiet keyboard alternatives.",
     );
+
+    const noteOnlyFeedbackResponse = await request(app.getHttpServer())
+      .patch(`/admin/mock-orders/${orderResponse.body.id}/operator-feedback`)
+      .send({
+        operatorNote: "Updated operator note only.",
+      })
+      .expect(200);
+
+    expect(noteOnlyFeedbackResponse.body).toMatchObject({
+      operatorNote: "Updated operator note only.",
+      operatorConclusion: "Prioritize quiet keyboard alternatives.",
+    });
+
+    const conclusionOnlyFeedbackResponse = await request(app.getHttpServer())
+      .patch(`/admin/mock-orders/${orderResponse.body.id}/operator-feedback`)
+      .send({
+        operatorConclusion: "Updated conclusion only.",
+      })
+      .expect(200);
+
+    expect(conclusionOnlyFeedbackResponse.body).toMatchObject({
+      operatorNote: "Updated operator note only.",
+      operatorConclusion: "Updated conclusion only.",
+    });
   });
 });

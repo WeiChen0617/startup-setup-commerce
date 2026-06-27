@@ -127,6 +127,10 @@ type BundleWithProducts = Bundle & {
   products: Array<BundleProduct & { product: Product }>;
 };
 
+type PromptBundle = Bundle & {
+  scene: { slug: string };
+};
+
 @Injectable()
 export class SandboxService {
   constructor(private readonly prisma: PrismaService) {}
@@ -250,7 +254,12 @@ export class SandboxService {
           orderBy: [{ publicLabel: "asc" }],
         },
         bundleLinks: {
-          where: { bundle: { enabled: true } },
+          where: {
+            bundle: {
+              enabled: true,
+              scene: { status: ACTIVE_SCENE_STATUS },
+            },
+          },
           include: { bundle: true },
           orderBy: [{ purchaseOrder: "asc" }],
         },
@@ -360,7 +369,6 @@ export class SandboxService {
   ): Promise<MockOrderDto> {
     const body = this.requireBody(input);
     const status = this.parseOrderStatus(body.status);
-    const internalNote = this.optionalString(body, "internalNote");
 
     const existingOrder = await this.prisma.mockOrder.findUnique({
       where: { id: orderId },
@@ -370,12 +378,15 @@ export class SandboxService {
       throw new NotFoundException(`Mock order not found: ${orderId}`);
     }
 
+    const data: Prisma.MockOrderUpdateInput = { status };
+
+    if ("internalNote" in body) {
+      data.internalNote = this.optionalString(body, "internalNote");
+    }
+
     const order = await this.prisma.mockOrder.update({
       where: { id: orderId },
-      data: {
-        status,
-        internalNote,
-      },
+      data,
     });
 
     return this.toMockOrderDto(order);
@@ -394,12 +405,18 @@ export class SandboxService {
       throw new NotFoundException(`Mock order not found: ${orderId}`);
     }
 
+    const data: Prisma.MockOrderUpdateInput = {};
+
+    if ("operatorNote" in body) {
+      data.operatorNote = this.optionalString(body, "operatorNote");
+    }
+    if ("operatorConclusion" in body) {
+      data.operatorConclusion = this.optionalString(body, "operatorConclusion");
+    }
+
     const order = await this.prisma.mockOrder.update({
       where: { id: orderId },
-      data: {
-        operatorNote: this.optionalString(body, "operatorNote"),
-        operatorConclusion: this.optionalString(body, "operatorConclusion"),
-      },
+      data,
     });
 
     return this.toMockOrderDto(order);
@@ -863,12 +880,16 @@ export class SandboxService {
     const bundleId = this.optionalString(body, "bundleId");
     const requiresProduct = this.promptRequiresProduct(template.body) || productId !== null;
     const requiresBundle = this.promptRequiresBundle(template.body) || bundleId !== null;
+    const requiresSceneSlug = this.promptRequiresSceneSlug(template.body);
     const product = requiresProduct ? await this.findPromptProduct(productId) : null;
     const bundle = requiresBundle ? await this.findPromptBundle(bundleId) : null;
+    const sceneSlug = requiresSceneSlug
+      ? await this.resolvePromptSceneSlug({ product, bundle })
+      : null;
 
     return {
       template: this.toPromptTemplateDto(template),
-      prompt: this.renderPrompt(template.body, product, bundle),
+      prompt: this.renderPrompt(template.body, product, bundle, sceneSlug),
     };
   }
 
@@ -1611,15 +1632,15 @@ export class SandboxService {
   }
 
   private promptRequiresProduct(prompt: string): boolean {
-    return (
-      prompt.includes("{{product.") ||
-      prompt.includes("{{displayNameEn}}") ||
-      prompt.includes("{{sceneSlug}}")
-    );
+    return prompt.includes("{{product.") || prompt.includes("{{displayNameEn}}");
   }
 
   private promptRequiresBundle(prompt: string): boolean {
     return prompt.includes("{{bundle.") || prompt.includes("{{bundleTitle}}");
+  }
+
+  private promptRequiresSceneSlug(prompt: string): boolean {
+    return prompt.includes("{{sceneSlug}}");
   }
 
   private async findPromptProduct(productId: string | null): Promise<Product> {
@@ -1638,13 +1659,14 @@ export class SandboxService {
     return product;
   }
 
-  private async findPromptBundle(bundleId: string | null): Promise<Bundle> {
+  private async findPromptBundle(bundleId: string | null): Promise<PromptBundle> {
     if (!bundleId) {
       throw new NotFoundException("Prompt rendering requires a bundleId.");
     }
 
     const bundle = await this.prisma.bundle.findUnique({
       where: { id: bundleId },
+      include: { scene: { select: { slug: true } } },
     });
 
     if (!bundle) {
@@ -1654,7 +1676,69 @@ export class SandboxService {
     return bundle;
   }
 
-  private renderPrompt(prompt: string, product: Product | null, bundle: Bundle | null): string {
+  private async resolvePromptSceneSlug({
+    product,
+    bundle,
+  }: {
+    product: Product | null;
+    bundle: PromptBundle | null;
+  }): Promise<string> {
+    if (bundle) {
+      return bundle.scene.slug;
+    }
+
+    if (product) {
+      const hotspotLink = await this.prisma.hotspotProduct.findFirst({
+        where: {
+          productId: product.id,
+          hotspot: {
+            scene: { status: ACTIVE_SCENE_STATUS },
+          },
+        },
+        include: {
+          hotspot: {
+            include: {
+              scene: true,
+            },
+          },
+        },
+      });
+
+      if (hotspotLink) {
+        return hotspotLink.hotspot.scene.slug;
+      }
+
+      const bundleLink = await this.prisma.bundleProduct.findFirst({
+        where: {
+          productId: product.id,
+          bundle: {
+            enabled: true,
+            scene: { status: ACTIVE_SCENE_STATUS },
+          },
+        },
+        include: {
+          bundle: {
+            include: {
+              scene: true,
+            },
+          },
+        },
+      });
+
+      if (bundleLink) {
+        return bundleLink.bundle.scene.slug;
+      }
+    }
+
+    return "programmer-remote-desk";
+  }
+
+  private renderPrompt(
+    prompt: string,
+    product: Product | null,
+    bundle: PromptBundle | null,
+    sceneSlug: string | null,
+  ): string {
     const replacements: Record<string, string> = {};
 
     if (product) {
@@ -1671,6 +1755,9 @@ export class SandboxService {
       replacements["{{bundle.tier}}"] = bundle.tier ?? "";
       replacements["{{bundle.displayCopy}}"] = bundle.displayCopy ?? "";
       replacements["{{bundleTitle}}"] = bundle.title;
+    }
+    if (sceneSlug) {
+      replacements["{{sceneSlug}}"] = sceneSlug;
     }
 
     return Object.entries(replacements).reduce(
