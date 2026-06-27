@@ -1,11 +1,12 @@
 "use client";
 
-import type { ProductDto } from "@startup-setup-commerce/sandbox-contract";
+import Link from "next/link";
+import type { PublicProductDto } from "@startup-setup-commerce/sandbox-contract";
 import { formatGbp } from "@/lib/money";
 
 interface ProductPickerProps {
-  products: ProductDto[];
-  onAddProduct: (product: ProductDto) => void;
+  products: PublicProductDto[];
+  onAddProduct: (product: PublicProductDto) => void;
 }
 
 export function ProductPicker({ products, onAddProduct }: ProductPickerProps) {
@@ -32,22 +33,27 @@ export function ProductPicker({ products, onAddProduct }: ProductPickerProps) {
               padding: "16px",
             }}
           >
-            <h3>{product.displayNameEn}</h3>
+            <h3>{product.frontendTitle ?? product.displayNameEn}</h3>
+            {product.frontendSubtitle ? <p>{product.frontendSubtitle}</p> : null}
             <p>{product.shortDescription}</p>
             <p>{product.recommendationReason}</p>
+            {product.sceneFitDescription ? <p>{product.sceneFitDescription}</p> : null}
             <p>{priceLabel}</p>
-            <button
-              aria-label={buttonLabel}
-              disabled={!canAdd}
-              onClick={() => {
-                if (canAdd) {
-                  onAddProduct(product);
-                }
-              }}
-              type="button"
-            >
-              {canAdd ? "Add" : "Price pending"}
-            </button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+              <button
+                aria-label={buttonLabel}
+                disabled={!canAdd}
+                onClick={() => {
+                  if (canAdd) {
+                    onAddProduct(product);
+                  }
+                }}
+                type="button"
+              >
+                {canAdd ? "Add" : "Price pending"}
+              </button>
+              <Link href={`/products/${product.slug}`}>View details</Link>
+            </div>
           </article>
         );
       })}

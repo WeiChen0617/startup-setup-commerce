@@ -1,8 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { BundleDto, ProductDto, SceneDetailDto } from "@startup-setup-commerce/sandbox-contract";
+import type {
+  BundleDto,
+  PublicProductDto,
+  SceneDetailDto,
+} from "@startup-setup-commerce/sandbox-contract";
 import { formatGbp } from "@/lib/money";
+import { BudgetBundleSection } from "./BudgetBundleSection";
 import { ProductPicker } from "./ProductPicker";
 import { PurchaseIntentForm, type PurchaseIntentItem } from "./PurchaseIntentForm";
 import { SceneHotspotMap } from "./SceneHotspotMap";
@@ -27,7 +32,7 @@ export function SceneSandboxClient({ scene }: SceneSandboxClientProps) {
     0,
   );
 
-  function addProduct(product: ProductDto, quantity = 1) {
+  function addProduct(product: PublicProductDto, quantity = 1) {
     if (product.status !== "active" || product.displayPricePence === null) {
       return;
     }
@@ -88,36 +93,8 @@ export function SceneSandboxClient({ scene }: SceneSandboxClientProps) {
       </section>
 
       <section aria-label="Bundles">
-        <h2>Starter bundles</h2>
-        {scene.bundles.length === 0 ? (
-          <p>No bundles are configured for this scene yet.</p>
-        ) : (
-          scene.bundles.map((bundle) => (
-            <article
-              key={bundle.id}
-              style={{
-                border: "1px solid #d4d4d8",
-                borderRadius: "12px",
-                marginBlockEnd: "12px",
-                padding: "16px",
-              }}
-            >
-              <h3>{bundle.title}</h3>
-              <p>{bundle.description}</p>
-              <ul>
-                {bundle.products.map((product) => (
-                  <li key={product.id}>
-                    {product.quantity} × {product.displayNameEn} —{" "}
-                    {formatGbp(product.displayPricePence)}
-                  </li>
-                ))}
-              </ul>
-              <button onClick={() => addBundle(bundle)} type="button">
-                Add active priced bundle items
-              </button>
-            </article>
-          ))
-        )}
+        <h2>Budget bundles</h2>
+        <BudgetBundleSection bundles={scene.bundles} onAddBundle={addBundle} />
       </section>
 
       <section aria-label="Current setup">

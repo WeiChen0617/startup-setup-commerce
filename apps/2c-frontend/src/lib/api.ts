@@ -1,6 +1,7 @@
 import type {
   CreatePurchaseIntentInput,
   MockOrderDto,
+  ProductDetailDto,
   SceneDetailDto,
   SceneSummaryDto,
 } from "@startup-setup-commerce/sandbox-contract";
@@ -33,6 +34,10 @@ export function listScenes(): Promise<SceneSummaryDto[]> {
 
 export function getScene(slug: string): Promise<SceneDetailDto> {
   return fetchJson<SceneDetailDto>(`/public/scenes/${encodeURIComponent(slug)}`);
+}
+
+export function getProduct(slug: string): Promise<ProductDetailDto> {
+  return fetchJson<ProductDetailDto>(`/public/products/${encodeURIComponent(slug)}`);
 }
 
 export function submitPurchaseIntent(input: CreatePurchaseIntentInput): Promise<MockOrderDto> {

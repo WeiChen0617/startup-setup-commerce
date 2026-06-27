@@ -3,26 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProductPicker } from "../ProductPicker";
-import type { ProductDto } from "@startup-setup-commerce/sandbox-contract";
-
-const createProduct = (overrides: Partial<ProductDto> = {}): ProductDto => ({
-  id: "product-keyboard",
-  slug: "compact-mechanical-keyboard",
-  name: "紧凑机械键盘",
-  displayNameEn: "Compact Mechanical Keyboard",
-  imageUrl: "https://images.unsplash.com/photo-1587829741301-dc798b83add3",
-  shortDescription: "Small-footprint keyboard for compact desks.",
-  recommendationReason: "Creates the strongest perceived upgrade for a programmer desk.",
-  displayPricePence: 4999,
-  estimatedCostPence: 1800,
-  procurementPlatform: "1688",
-  procurementSourceName: "Example 1688 keyboard supplier",
-  procurementUrl: "https://example.com/procurement/keyboard",
-  ukReferencePricePence: 7999,
-  status: "active",
-  notes: "Seed item for business sandbox.",
-  ...overrides,
-});
+import { createPublicProduct } from "./fixtures";
 
 describe("ProductPicker", () => {
   afterEach(() => {
@@ -31,7 +12,7 @@ describe("ProductPicker", () => {
 
   it("calls onAddProduct with the active priced product when clicking Add Keyboard", async () => {
     const user = userEvent.setup();
-    const keyboard = createProduct();
+    const keyboard = createPublicProduct();
     const onAddProduct = vi.fn();
 
     render(<ProductPicker products={[keyboard]} onAddProduct={onAddProduct} />);
@@ -41,14 +22,27 @@ describe("ProductPicker", () => {
     expect(onAddProduct).toHaveBeenCalledWith(keyboard);
   });
 
+  it("shows public copy fields and links to the product detail page", () => {
+    const keyboard = createPublicProduct();
+
+    render(<ProductPicker products={[keyboard]} onAddProduct={vi.fn()} />);
+
+    expect(screen.getByText("Tiny keyboard, bigger desk")).toBeInTheDocument();
+    expect(screen.getByText("A compact anchor for focused coding sessions.")).toBeInTheDocument();
+    expect(screen.getByText("Works well in a small remote-work desk setup.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View details" })).toHaveAttribute(
+      "href",
+      "/products/compact-mechanical-keyboard",
+    );
+  });
+
   it("shows Price pending and disables the add button for a null-price product", () => {
-    const monitorLight = createProduct({
+    const monitorLight = createPublicProduct({
       id: "product-monitor-light",
       slug: "monitor-light-bar",
       name: "显示器挂灯",
       displayNameEn: "Monitor Light Bar",
       displayPricePence: null,
-      estimatedCostPence: null,
       status: "missing_price",
     });
 
