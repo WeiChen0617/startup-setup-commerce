@@ -8,22 +8,22 @@ datasource db {
 }
 
 model Scene {
-  id          String      @id @default(uuid())
-  slug        String      @unique
+  id          String    @id @default(uuid())
+  slug        String    @unique
   title       String
   description String
   imageUrl    String
-  status      String      @default("draft")
-  sortOrder   Int         @default(0)
+  status      String    @default("draft")
+  sortOrder   Int       @default(0)
   hotspots    Hotspot[]
   bundles     Bundle[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model Product {
-  id                    String        @id @default(uuid())
-  slug                  String        @unique
+  id                    String               @id @default(uuid())
+  slug                  String               @unique
   name                  String
   displayNameEn         String
   imageUrl              String
@@ -34,13 +34,42 @@ model Product {
   procurementPlatform   String?
   procurementSourceName String?
   procurementUrl        String?
+  supplierMoq           String?
+  supplierShipFrom      String?
+  supplierConfidence    String               @default("unknown")
+  supplierCheckedAt     DateTime?
+  supplierRiskTags      String?
+  supplierNotes         String?
   ukReferencePricePence Int?
-  status                String   @default("draft")
+  ukReferencePlatform   String?
+  ukReferenceUrl        String?
+  ukReferenceCheckedAt  DateTime?
+  ukReferenceConfidence String               @default("unknown")
+  ukReferenceNotes      String?
+  status                String               @default("draft")
+  curationStatus        String               @default("candidate")
+  curationReason        String?
+  rejectionReason       String?
+  riskTags              String?
+  internalConclusion    String?
+  frontendTitle         String?
+  frontendSubtitle      String?
+  sceneFitDescription   String?
+  problemSolved         String?
+  audienceFit           String?
+  audienceMisfit        String?
+  setupRole             String?
+  detailDescription     String?
+  aiProductCopyDraft    String?
+  aiCurationDraft       String?
+  faqDraft              String?
   notes                 String?
   hotspotLinks          HotspotProduct[]
   bundleLinks           BundleProduct[]
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
+  alternativesFrom      ProductAlternative[] @relation("SourceProductAlternatives")
+  alternativesTo        ProductAlternative[] @relation("AlternativeProductAlternatives")
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 }
 
 model Hotspot {
@@ -68,39 +97,92 @@ model HotspotProduct {
 }
 
 model Bundle {
-  id          String          @id @default(uuid())
-  sceneId     String
-  scene       Scene           @relation(fields: [sceneId], references: [id], onDelete: Cascade)
-  slug        String          @unique
-  title       String
-  description String
-  sortOrder   Int             @default(0)
-  enabled     Boolean         @default(true)
-  products    BundleProduct[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id                String          @id @default(uuid())
+  sceneId           String
+  scene             Scene           @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  slug              String          @unique
+  title             String
+  description       String
+  tier              String?
+  sceneTags         String?
+  budgetPositioning String?
+  audienceFit       String?
+  purchaseOrderNote String?
+  displayCopy       String?
+  aiCopyDraft       String?
+  sortOrder         Int             @default(0)
+  enabled           Boolean         @default(true)
+  products          BundleProduct[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 }
 
 model BundleProduct {
-  bundleId  String
-  productId String
-  quantity  Int     @default(1)
-  bundle    Bundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  bundleId      String
+  productId     String
+  quantity      Int     @default(1)
+  purchaseOrder Int     @default(0)
+  bundle        Bundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@id([bundleId, productId])
 }
 
 model MockOrder {
-  id              String   @id @default(uuid())
-  orderNumber     String   @unique
-  status          String   @default("submitted")
-  itemsSnapshot   String
-  totalPricePence Int
-  contactName     String?
-  contactEmail    String?
-  userNote        String?
-  internalNote    String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id                 String   @id @default(uuid())
+  orderNumber        String   @unique
+  status             String   @default("submitted")
+  itemsSnapshot      String
+  totalPricePence    Int
+  contactName        String?
+  contactEmail       String?
+  userNote           String?
+  budgetRange        String?
+  useCase            String?
+  preferenceTags     String?
+  internalNote       String?
+  operatorNote       String?
+  operatorConclusion String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ProductAlternative {
+  id                   String   @id @default(uuid())
+  sourceProductId      String
+  alternativeProductId String
+  sourceProduct        Product  @relation("SourceProductAlternatives", fields: [sourceProductId], references: [id], onDelete: Cascade)
+  alternativeProduct   Product  @relation("AlternativeProductAlternatives", fields: [alternativeProductId], references: [id], onDelete: Cascade)
+  reason               String
+  useCase              String?
+  publicLabel          String
+  internalNote         String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@unique([sourceProductId, alternativeProductId])
+}
+
+model SandboxAsset {
+  id        String   @id @default(uuid())
+  ownerType String
+  ownerId   String
+  url       String
+  usage     String
+  notes     String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PromptTemplate {
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  title        String
+  templateType String
+  body         String
+  sortOrder    Int      @default(0)
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

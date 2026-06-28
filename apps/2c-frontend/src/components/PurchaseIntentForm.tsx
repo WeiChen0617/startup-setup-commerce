@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { ProductDto } from "@startup-setup-commerce/sandbox-contract";
+import type { PublicProductDto } from "@startup-setup-commerce/sandbox-contract";
 import { submitPurchaseIntent } from "@/lib/api";
 
 export interface PurchaseIntentItem {
-  product: ProductDto;
+  product: PublicProductDto;
   quantity: number;
 }
 
@@ -17,6 +17,9 @@ interface PurchaseIntentFormProps {
 export function PurchaseIntentForm({ items, onSubmitted }: PurchaseIntentFormProps) {
   const [contactEmail, setContactEmail] = useState("");
   const [userNote, setUserNote] = useState("");
+  const [budgetRange, setBudgetRange] = useState("");
+  const [useCase, setUseCase] = useState("");
+  const [preferenceTags, setPreferenceTags] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const hasItems = items.length > 0;
@@ -37,6 +40,9 @@ export function PurchaseIntentForm({ items, onSubmitted }: PurchaseIntentFormPro
       const order = await submitPurchaseIntent({
         ...(trimmedEmail ? { contactEmail: trimmedEmail } : {}),
         ...(trimmedNote ? { userNote: trimmedNote } : {}),
+        ...(budgetRange ? { budgetRange } : {}),
+        ...(useCase ? { useCase } : {}),
+        ...(preferenceTags.length > 0 ? { preferenceTags } : {}),
         items: items.map((item) => ({
           productId: item.product.id,
           quantity: item.quantity,
@@ -51,8 +57,57 @@ export function PurchaseIntentForm({ items, onSubmitted }: PurchaseIntentFormPro
     }
   }
 
+  function togglePreferenceTag(tag: string) {
+    setPreferenceTags((currentTags) =>
+      currentTags.includes(tag)
+        ? currentTags.filter((currentTag) => currentTag !== tag)
+        : [...currentTags, tag],
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit}>
+      <label htmlFor="budget-range">Budget range</label>
+      <select
+        id="budget-range"
+        name="budgetRange"
+        onChange={(event) => setBudgetRange(event.target.value)}
+        value={budgetRange}
+      >
+        <option value="">Not sure yet</option>
+        <option value="under-100">under-100</option>
+        <option value="100-200">100-200</option>
+        <option value="200-plus">200-plus</option>
+      </select>
+
+      <label htmlFor="use-case">Use case</label>
+      <select
+        id="use-case"
+        name="useCase"
+        onChange={(event) => setUseCase(event.target.value)}
+        value={useCase}
+      >
+        <option value="">Not sure yet</option>
+        <option value="remote work">remote work</option>
+        <option value="study">study</option>
+        <option value="gaming">gaming</option>
+        <option value="content creation">content creation</option>
+      </select>
+
+      <fieldset>
+        <legend>Preferences</legend>
+        {PREFERENCE_TAGS.map((tag) => (
+          <label key={tag} style={{ display: "block" }}>
+            <input
+              checked={preferenceTags.includes(tag)}
+              onChange={() => togglePreferenceTag(tag)}
+              type="checkbox"
+            />{" "}
+            {tag}
+          </label>
+        ))}
+      </fieldset>
+
       <label htmlFor="contact-email">Contact email</label>
       <input
         id="contact-email"
@@ -80,3 +135,12 @@ export function PurchaseIntentForm({ items, onSubmitted }: PurchaseIntentFormPro
     </form>
   );
 }
+
+const PREFERENCE_TAGS = [
+  "small room",
+  "quiet typing",
+  "minimalist",
+  "RGB-free",
+  "video-call ready",
+  "low budget",
+];

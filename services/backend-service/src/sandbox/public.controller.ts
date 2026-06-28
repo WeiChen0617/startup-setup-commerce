@@ -16,6 +16,11 @@ export class PublicSandboxController {
     return this.sandboxService.getPublicScene(slug);
   }
 
+  @Get("products/:slug")
+  getPublicProduct(@Param("slug") slug: string) {
+    return this.sandboxService.getPublicProduct(slug);
+  }
+
   @Post("purchase-intents")
   createPurchaseIntent(@Body() input: CreatePurchaseIntentInput) {
     return this.sandboxService.createPurchaseIntent(input);
